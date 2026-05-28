@@ -1,0 +1,639 @@
+{% extends "layout.html" %}
+
+{% block title %}SmartReminder AI — Home{% endblock %}
+
+{% block content %}
+
+<div class="container">
+
+    <!-- HEADER -->
+
+    <div class="page-header">
+
+        <div>
+            <h1>🧠 SmartReminder AI</h1>
+            <p class="subtitle">Your intelligent productivity assistant</p>
+        </div>
+
+        <div class="top-badge">✨ AI Powered</div>
+
+    </div>
+
+    <!-- AI INSIGHT -->
+
+    <div class="ai-box">
+
+        <div class="ai-title">🤖 AI Insight</div>
+
+        <p id="aiInsightMessage">{{ ai_message }}</p>
+
+    </div>
+
+    <!-- QUOTE -->
+
+    <div class="quote-box">
+
+        <span class="quote-mark">"</span>
+        {{ quote }}
+        <span class="quote-mark">"</span>
+
+    </div>
+
+    <!-- STATS -->
+
+    <div class="stats">
+
+        <div class="card stat-card">
+            <div class="stat-icon">📋</div>
+            <h2>{{ total_tasks }}</h2>
+            <span>Total Tasks</span>
+        </div>
+
+        <div class="card stat-card">
+            <div class="stat-icon">✅</div>
+            <h2>{{ completed_tasks }}</h2>
+            <span>Completed</span>
+        </div>
+
+        <div class="card stat-card">
+            <div class="stat-icon">⏳</div>
+            <h2>{{ pending_tasks }}</h2>
+            <span>Pending</span>
+        </div>
+
+        <div class="card stat-card">
+            <div class="stat-icon">🎯</div>
+            <h2>{{ productivity_score }}%</h2>
+            <span>Productivity</span>
+        </div>
+
+    </div>
+
+    <!-- PROGRESS BAR -->
+
+    <div class="progress-section">
+
+        <div class="progress-label">
+            <span>Daily Progress</span>
+            <span class="progress-pct">{{ productivity_score }}%</span>
+        </div>
+
+        <div class="progress-track">
+            <div class="progress-fill"
+                 style="width: 0%"
+                 data-score="{{ productivity_score }}"
+                 id="mainProgress">
+            </div>
+        </div>
+
+    </div>
+
+    <!-- AI INPUT -->
+
+    <div class="ai-input-box">
+
+        <h2>💬 Ask AI Assistant</h2>
+        <p class="section-hint">Describe your reminder in plain English — AI handles the rest</p>
+
+        <form action="/ai-add" method="POST" id="aiForm" style="display: flex; gap: 8px;">
+
+            <button type="button" id="voiceBtn" class="voice-btn" title="Click to speak">
+                🎤
+            </button>
+
+            <input type="text"
+                   name="ai_text"
+                   id="aiInput"
+                   placeholder='e.g. "Remind me to call the doctor tomorrow at 3pm"'
+                   required
+                   style="flex: 1;">
+
+            <button type="submit" id="aiSubmitBtn">
+                🤖 Ask AI
+            </button>
+
+        </form>
+
+    </div>
+
+    <!-- ADD REMINDER -->
+
+    <div class="form-box">
+
+        <h2>➕ Add Reminder</h2>
+
+        <form action="/add" method="POST" id="addForm">
+
+            <input type="text"
+                   name="task"
+                   placeholder="Enter reminder task..."
+                   required>
+
+            <input type="datetime-local"
+                   name="reminder_time"
+                   required>
+
+            <select name="priority">
+                <option value="High">🔴 High</option>
+                <option value="Medium" selected>🟠 Medium</option>
+                <option value="Low">🟢 Low</option>
+            </select>
+
+            <select name="category">
+                <option value="Work">💼 Work</option>
+                <option value="Personal" selected>👤 Personal</option>
+                <option value="Health">❤️ Health</option>
+                <option value="Study">📚 Study</option>
+                <option value="Other">📦 Other</option>
+            </select>
+
+            <button type="submit">
+                + Add Reminder
+            </button>
+
+        </form>
+
+    </div>
+
+    <!-- ACTION BUTTONS -->
+
+    <div class="actions">
+
+        <button onclick="requestNotificationPermission()" class="action-btn" id="notifyBtn" style="cursor: pointer; border: none;">
+            🔔 Enable Notifications
+        </button>
+
+        <a href="/export" class="action-btn" id="exportBtn">
+            📥 Export CSV
+        </a>
+
+        <a href="/clear-completed"
+           class="action-btn delete-action"
+           id="clearBtn"
+           onclick="return confirm('Clear all completed reminders?')">
+            🧹 Clear Completed
+        </a>
+
+    </div>
+
+    <!-- SEARCH + FILTER -->
+
+    <div class="search-filter-row">
+
+        <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input type="text"
+                   id="searchInput"
+                   placeholder="Search reminders..."
+                   onkeyup="searchTasks()">
+        </div>
+
+        <div class="filter-pills">
+
+            <button class="filter-pill active"
+                    onclick="filterStatus('all', this)"
+                    id="filterAll">
+                All
+            </button>
+
+            <button class="filter-pill"
+                    onclick="filterStatus('Pending', this)"
+                    id="filterPending">
+                ⏳ Pending
+            </button>
+
+            <button class="filter-pill"
+                    onclick="filterStatus('Completed', this)"
+                    id="filterCompleted">
+                ✅ Done
+            </button>
+
+        </div>
+
+    </div>
+
+    <!-- REMINDER GRID -->
+
+    <div class="reminder-grid" id="reminderGrid">
+
+        {% if reminders %}
+
+            {% for reminder in reminders %}
+
+            <div class="reminder-card"
+                 data-status="{{ reminder[4] }}"
+                 data-id="{{ reminder[0] }}">
+
+                <div class="priority-dot {{ reminder[3] }}"></div>
+
+                <div class="card-content">
+
+                    <div class="card-top-row">
+
+                        <h3>{{ reminder[1] }}</h3>
+
+                        <span class="cat-badge cat-{{ reminder[5] if reminder[5] else 'Personal' }}">
+                            {{ reminder[5] if reminder[5] else 'Personal' }}
+                        </span>
+
+                    </div>
+
+                    <p class="time">⏰ {{ reminder[2] }}</p>
+
+                    <div class="tags">
+
+                        <span class="priority-tag {{ reminder[3] }}">
+                            {{ reminder[3] }}
+                        </span>
+
+                        <span class="status-tag {{ 'status-done' if reminder[4] == 'Completed' else 'status-pending' }}">
+                            {{ reminder[4] }}
+                        </span>
+
+                    </div>
+
+                    <p class="countdown" data-time="{{ reminder[2] }}"></p>
+
+                </div>
+
+                <div class="buttons">
+
+                    {% if reminder[4] != 'Completed' %}
+
+                    <a href="javascript:void(0)"
+                       class="focus-btn"
+                       onclick="startFocusMode('{{ reminder[1]|escape }}', {{ reminder[0] }})">
+                        🧠 Focus
+                    </a>
+
+                    <a href="/complete/{{ reminder[0] }}"
+                       class="complete-btn"
+                       id="complete-{{ reminder[0] }}">
+                        ✓ Complete
+                    </a>
+
+                    <a href="/edit/{{ reminder[0] }}"
+                       class="edit-btn"
+                       id="edit-{{ reminder[0] }}">
+                        ✏️ Edit
+                    </a>
+
+                    {% endif %}
+
+                    <a href="/delete/{{ reminder[0] }}"
+                       class="delete-btn"
+                       id="delete-{{ reminder[0] }}"
+                       onclick="return confirm('Delete this reminder?')">
+                        🗑 Delete
+                    </a>
+
+                </div>
+
+            </div>
+
+            {% endfor %}
+
+        {% else %}
+
+        <div class="empty-state" id="emptyState">
+            <div class="empty-icon">🗓️</div>
+            <h3>No reminders yet</h3>
+            <p>Add your first reminder above or ask the AI assistant!</p>
+        </div>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+<!-- FOCUS MODE OVERLAY -->
+<div id="focusOverlay" class="focus-overlay" style="display: none;">
+    <div class="focus-container">
+        <h2 id="focusTaskName">Task Name</h2>
+        <div class="timer-circle">
+            <svg width="250" height="250">
+                <circle cx="125" cy="125" r="110" class="timer-bg"></circle>
+                <circle cx="125" cy="125" r="110" class="timer-progress" id="timerProgress"></circle>
+            </svg>
+            <div class="time-display" id="focusTimeDisplay">25:00</div>
+        </div>
+        <div class="focus-controls">
+            <button id="focusToggleBtn" class="focus-btn-primary" onclick="toggleFocusTimer()">⏸ Pause</button>
+            <button class="focus-btn-secondary" onclick="endFocusMode()">⏹ End</button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+
+<!-- FOCUS MODE SCRIPT -->
+<script>
+let focusTimer = null;
+let focusTimeLeft = 25 * 60; // 25 mins
+let isFocusPaused = false;
+let currentFocusTaskId = null;
+const totalTime = 25 * 60;
+
+function startFocusMode(taskName, taskId) {
+    document.getElementById('focusOverlay').style.display = 'flex';
+    document.getElementById('focusTaskName').innerText = "Focusing on: " + taskName;
+    currentFocusTaskId = taskId;
+    focusTimeLeft = totalTime;
+    isFocusPaused = false;
+    document.getElementById('focusToggleBtn').innerText = "⏸ Pause";
+    updateFocusDisplay();
+    
+    clearInterval(focusTimer);
+    focusTimer = setInterval(() => {
+        if (!isFocusPaused) {
+            focusTimeLeft--;
+            updateFocusDisplay();
+            
+            if (focusTimeLeft <= 0) {
+                clearInterval(focusTimer);
+                playDing();
+                alert("Focus session complete! Task will be marked as done.");
+                window.location.href = "/complete/" + currentFocusTaskId;
+            }
+        }
+    }, 1000);
+}
+
+function toggleFocusTimer() {
+    isFocusPaused = !isFocusPaused;
+    document.getElementById('focusToggleBtn').innerText = isFocusPaused ? "▶ Resume" : "⏸ Pause";
+}
+
+function endFocusMode() {
+    clearInterval(focusTimer);
+    document.getElementById('focusOverlay').style.display = 'none';
+}
+
+function updateFocusDisplay() {
+    const m = Math.floor(focusTimeLeft / 60).toString().padStart(2, '0');
+    const s = (focusTimeLeft % 60).toString().padStart(2, '0');
+    document.getElementById('focusTimeDisplay').innerText = `${m}:${s}`;
+    
+    const circle = document.getElementById('timerProgress');
+    const circumference = 2 * Math.PI * 110;
+    const offset = circumference - (focusTimeLeft / totalTime) * circumference;
+    circle.style.strokeDasharray = circumference;
+    circle.style.strokeDashoffset = offset;
+}
+</script>
+
+<!-- VOICE ASSISTANT STT SCRIPT -->
+<script>
+    const voiceBtn = document.getElementById('voiceBtn');
+    const aiInput = document.getElementById('aiInput');
+    const aiForm = document.getElementById('aiForm');
+    
+    // Check for browser support
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    
+    if (SpeechRecognition) {
+        const recognition = new SpeechRecognition();
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.lang = 'en-US';
+
+        let isRecording = false;
+
+        voiceBtn.addEventListener('click', () => {
+            if (isRecording) {
+                recognition.stop();
+            } else {
+                recognition.start();
+            }
+        });
+
+        recognition.onstart = () => {
+            isRecording = true;
+            voiceBtn.classList.add('recording');
+            voiceBtn.innerText = '🔴';
+            aiInput.placeholder = 'Listening...';
+        };
+
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            aiInput.value = transcript;
+        };
+
+        recognition.onspeechend = () => {
+            recognition.stop();
+        };
+
+        recognition.onend = () => {
+            isRecording = false;
+            voiceBtn.classList.remove('recording');
+            voiceBtn.innerText = '🎤';
+            aiInput.placeholder = 'e.g. "Remind me to call the doctor tomorrow at 3pm"';
+            
+            // Auto submit if there is text
+            if (aiInput.value.trim() !== "") {
+                aiForm.submit();
+            }
+        };
+
+        recognition.onerror = (event) => {
+            isRecording = false;
+            voiceBtn.classList.remove('recording');
+            voiceBtn.innerText = '🎤';
+            aiInput.placeholder = 'Error: ' + event.error;
+            console.error("Speech recognition error:", event.error);
+        };
+    } else {
+        voiceBtn.style.display = 'none'; // Hide if not supported
+        console.warn("SpeechRecognition API not supported in this browser.");
+    }
+</script>
+
+<!-- SEARCH -->
+<script>
+
+function searchTasks() {
+    const input = document.getElementById('searchInput').value.toLowerCase();
+    const cards = document.querySelectorAll('.reminder-card');
+    cards.forEach(card => {
+        card.style.display = card.innerText.toLowerCase().includes(input) ? '' : 'none';
+    });
+}
+
+</script>
+
+<!-- STATUS FILTER -->
+<script>
+
+function filterStatus(status, btn) {
+    document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+
+    const cards = document.querySelectorAll('.reminder-card');
+    cards.forEach(card => {
+        if (status === 'all' || card.dataset.status === status) {
+            card.style.display = '';
+        } else {
+            card.style.display = 'none';
+        }
+    });
+}
+
+</script>
+
+<!-- COUNTDOWN TIMER -->
+<script>
+
+function updateCountdowns() {
+    document.querySelectorAll('.countdown').forEach(el => {
+        const target = new Date(el.dataset.time);
+        const now    = new Date();
+        const diff   = target - now;
+
+        if (diff > 0) {
+            const days  = Math.floor(diff / 1000 / 60 / 60 / 24);
+            const hours = Math.floor(diff / 1000 / 60 / 60) % 24;
+            const mins  = Math.floor(diff / 1000 / 60) % 60;
+
+            if (days > 0) {
+                el.innerHTML = `⏳ ${days}d ${hours}h left`;
+            } else {
+                el.innerHTML = `⏳ ${hours}h ${mins}m left`;
+            }
+            el.style.color = diff < 3600000 ? '#f87171' : '#93c5fd';
+        } else if (diff < 0) {
+            el.innerHTML = '🔴 Overdue';
+            el.style.color = '#f87171';
+        }
+    });
+}
+
+updateCountdowns();
+setInterval(updateCountdowns, 30000);
+
+</script>
+
+<!-- DESKTOP NOTIFICATIONS -->
+<script>
+
+function playDing() {
+    try {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return;
+        const ctx = new AudioContext();
+        
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        // A nice pleasant chime frequency
+        osc.frequency.setValueAtTime(880, ctx.currentTime); 
+        osc.frequency.exponentialRampToValueAtTime(440, ctx.currentTime + 0.1);
+        
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.5, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.5);
+        
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        
+        osc.start();
+        osc.stop(ctx.currentTime + 0.5);
+    } catch (e) {
+        console.log("Audio play failed:", e);
+    }
+}
+
+function showNotification(task) {
+    playDing();
+    if (Notification.permission === "granted") {
+        new Notification("🔔 SmartReminder", { body: task });
+    } else {
+        console.warn("Notification permission is not granted. Current state: " + Notification.permission);
+    }
+}
+
+function requestNotificationPermission() {
+    if (!("Notification" in window)) {
+        alert("This browser does not support desktop notifications.");
+        return;
+    } 
+    
+    if (Notification.permission === "granted") {
+        alert("Notifications are already enabled!");
+        return;
+    } 
+    
+    if (Notification.permission === "denied") {
+        alert("Notifications are blocked. Please click the lock icon next to the URL bar and allow notifications.");
+        return;
+    }
+
+    try {
+        let promise = Notification.requestPermission();
+        if (promise) {
+            promise.then(function(permission) {
+                if (permission === "granted") {
+                    alert("Notifications enabled successfully!");
+                }
+            });
+        } else {
+            // Fallback for older browsers that don't return a promise
+            Notification.requestPermission(function(permission) {
+                if (permission === "granted") {
+                    alert("Notifications enabled successfully!");
+                }
+            });
+        }
+    } catch (e) {
+        Notification.requestPermission(function(permission) {
+            if (permission === "granted") {
+                alert("Notifications enabled successfully!");
+            }
+        });
+    }
+}
+
+setInterval(() => {
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    const HH = String(now.getHours()).padStart(2, '0');
+    const MM = String(now.getMinutes()).padStart(2, '0');
+    
+    // Format matches the DB output: YYYY-MM-DDTHH:MM
+    const currentDateTime = `${yyyy}-${mm}-${dd}T${HH}:${MM}`;
+
+    document.querySelectorAll(".reminder-card").forEach(card => {
+        // Skip if already notified or completed
+        if (card.dataset.notified === "true" || card.dataset.status === "Completed") return;
+
+        const timeText = card.querySelector('.time')?.innerText || "";
+        
+        if (timeText.includes(currentDateTime)) {
+            showNotification(card.querySelector('h3')?.innerText || 'Reminder!');
+            card.dataset.notified = "true"; // Prevent duplicate alerts
+        }
+    });
+}, 10000); // Check every 10 seconds to ensure we don't miss the minute window
+
+</script>
+
+<!-- PROGRESS BAR ANIMATION -->
+<script>
+
+window.addEventListener('load', () => {
+    const fill   = document.getElementById('mainProgress');
+    if (fill) {
+        const target = parseInt(fill.dataset.score) || 0;
+        setTimeout(() => {
+            fill.style.transition = 'width 1.2s cubic-bezier(0.4, 0, 0.2, 1)';
+            fill.style.width      = target + '%';
+        }, 400);
+    }
+});
+
+</script>
+
+{% endblock %}
