@@ -1,0 +1,147 @@
+{% extends "layout.html" %}
+
+{% block title %}Categories — SmartReminder AI{% endblock %}
+
+{% block content %}
+
+<div class="container">
+
+    <!-- PAGE HEADER -->
+
+    <div class="page-header">
+        <div>
+            <h1>🏷️ Categories</h1>
+            <p class="subtitle">Browse reminders by category</p>
+        </div>
+        <a href="/" class="back-btn">← Back</a>
+    </div>
+
+    <!-- CATEGORY CHIPS -->
+
+    <div class="category-chips">
+
+        <a href="/categories"
+           class="cat-chip {{ 'cat-chip-active' if not cat_filter else '' }}"
+           id="catAll">
+            📋 All
+            <span class="chip-count">{{ cat_counts.values() | sum }}</span>
+        </a>
+
+        {% set cat_icons = {
+            'Work':     '💼',
+            'Personal': '👤',
+            'Health':   '❤️',
+            'Study':    '📚',
+            'Other':    '📦'
+        } %}
+
+        {% for cat in category_list %}
+        <a href="/categories/{{ cat }}"
+           class="cat-chip cat-chip-{{ cat }} {{ 'cat-chip-active' if cat_filter == cat else '' }}"
+           id="cat-chip-{{ cat }}">
+            {{ cat_icons.get(cat, '📦') }} {{ cat }}
+            <span class="chip-count">{{ cat_counts.get(cat, 0) }}</span>
+        </a>
+        {% endfor %}
+
+    </div>
+
+    <!-- REMINDER CARDS -->
+
+    {% if reminders %}
+
+    <div class="reminder-grid" id="catGrid">
+
+        {% for reminder in reminders %}
+
+        <div class="reminder-card">
+
+            <div class="priority-dot {{ reminder[3] }}"></div>
+
+            <div class="card-content">
+
+                <div class="card-top-row">
+                    <h3>{{ reminder[1] }}</h3>
+                    <span class="cat-badge cat-{{ reminder[5] if reminder[5] else 'Personal' }}">
+                        {{ cat_icons.get(reminder[5], '📦') if reminder[5] else '👤' }}
+                        {{ reminder[5] if reminder[5] else 'Personal' }}
+                    </span>
+                </div>
+
+                <p class="time">⏰ {{ reminder[2] }}</p>
+
+                <div class="tags">
+
+                    <span class="priority-tag {{ reminder[3] }}">
+                        {{ reminder[3] }}
+                    </span>
+
+                    <span class="status-tag {{ 'status-done' if reminder[4] == 'Completed' else 'status-pending' }}">
+                        {{ reminder[4] }}
+                    </span>
+
+                </div>
+
+            </div>
+
+            <div class="buttons">
+
+                {% if reminder[4] != 'Completed' %}
+
+                <a href="/complete/{{ reminder[0] }}"
+                   class="complete-btn"
+                   id="cat-complete-{{ reminder[0] }}">
+                    ✓ Complete
+                </a>
+
+                <a href="/edit/{{ reminder[0] }}"
+                   class="edit-btn"
+                   id="cat-edit-{{ reminder[0] }}">
+                    ✏️ Edit
+                </a>
+
+                {% endif %}
+
+                <a href="/delete/{{ reminder[0] }}"
+                   class="delete-btn"
+                   id="cat-delete-{{ reminder[0] }}"
+                   onclick="return confirm('Delete this reminder?')">
+                    🗑 Delete
+                </a>
+
+            </div>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    {% else %}
+
+    <div class="empty-state">
+        <div class="empty-icon">🏷️</div>
+        <h3>
+            {% if cat_filter %}
+                No reminders in {{ cat_filter }}
+            {% else %}
+                No reminders yet
+            {% endif %}
+        </h3>
+        <p>
+            {% if cat_filter %}
+                Try a different category or add a new reminder.
+            {% else %}
+                Add your first reminder on the home page!
+            {% endif %}
+        </p>
+        <a href="/" class="action-btn" style="display:inline-block;margin-top:20px;">
+            ➕ Add Reminder
+        </a>
+    </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

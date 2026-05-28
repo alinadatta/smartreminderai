@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}SmartReminder AI{% endblock %}</title>
+
+    <meta name="description" content="SmartReminder AI — your intelligent productivity assistant for managing reminders, tasks, and goals.">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    {% block head %}{% endblock %}
+
+</head>
+
+<body>
+
+<div class="background-blur"></div>
+<div class="background-blur-2"></div>
+
+<!-- ===== NAVBAR ===== -->
+
+<nav class="navbar" id="navbar">
+
+    <a href="/" class="nav-brand">
+        <span class="nav-logo">🧠</span>
+        SmartReminder AI
+    </a>
+
+    <div class="nav-links" id="navLinks">
+
+        <a href="/"
+           class="nav-link {% if request.path == '/' %}active{% endif %}"
+           id="nav-home">
+            <span class="nav-icon">🏠</span>
+            <span class="nav-text">Home</span>
+        </a>
+
+        <a href="/analytics"
+           class="nav-link {% if request.path == '/analytics' %}active{% endif %}"
+           id="nav-analytics">
+            <span class="nav-icon">📊</span>
+            <span class="nav-text">Analytics</span>
+        </a>
+
+        <a href="/calendar"
+           class="nav-link {% if '/calendar' in request.path %}active{% endif %}"
+           id="nav-calendar">
+            <span class="nav-icon">📅</span>
+            <span class="nav-text">Calendar</span>
+        </a>
+
+        <a href="/categories"
+           class="nav-link {% if '/categories' in request.path %}active{% endif %}"
+           id="nav-categories">
+            <span class="nav-icon">🏷️</span>
+            <span class="nav-text">Categories</span>
+        </a>
+
+        <a href="/history"
+           class="nav-link {% if request.path == '/history' %}active{% endif %}"
+           id="nav-history">
+            <span class="nav-icon">🔔</span>
+            <span class="nav-text">History</span>
+        </a>
+
+    </div>
+
+    <div class="nav-right">
+
+        <button onclick="toggleTheme()"
+                class="theme-toggle-btn"
+                id="themeToggle"
+                title="Toggle theme">
+            🌙
+        </button>
+
+        <button class="hamburger"
+                id="hamburger"
+                onclick="toggleMobileMenu()"
+                aria-label="Toggle menu">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+
+    </div>
+
+</nav>
+
+<!-- ===== PAGE CONTENT ===== -->
+
+<div class="page-wrapper">
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <div class="flash-messages" id="flashMessagesContainer" style="padding: 1rem; margin-bottom: 1rem; background: rgba(59, 130, 246, 0.2); border-left: 4px solid #3b82f6; border-radius: 8px;">
+          {% for message in messages %}
+            <div class="flash-alert">{{ message }}</div>
+          {% endfor %}
+        </div>
+        
+        <!-- TEXT TO SPEECH (TTS) SCRIPT -->
+        <script>
+            window.addEventListener('DOMContentLoaded', () => {
+                if ('speechSynthesis' in window) {
+                    const alerts = document.querySelectorAll('.flash-alert');
+                    alerts.forEach(alert => {
+                        // Strip out emojis and UI text
+                        let textToSpeak = alert.innerText.replace(/✨/g, '').trim();
+                        if (textToSpeak) {
+                            const utterance = new SpeechSynthesisUtterance(textToSpeak);
+                            utterance.rate = 1.0;
+                            utterance.pitch = 1.1;
+                            window.speechSynthesis.speak(utterance);
+                        }
+                    });
+                }
+            });
+        </script>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+</div>
+
+<!-- ===== SHARED SCRIPTS ===== -->
+
+<script>
+
+// Theme toggle
+function toggleTheme() {
+    document.body.classList.toggle('light-mode');
+    const btn = document.getElementById('themeToggle');
+    const isLight = document.body.classList.contains('light-mode');
+    btn.textContent = isLight ? '☀️' : '🌙';
+    localStorage.setItem('smartreminder_theme', isLight ? 'light' : 'dark');
+}
+
+// Restore saved theme
+(function() {
+    const saved = localStorage.getItem('smartreminder_theme');
+    if (saved === 'light') {
+        document.body.classList.add('light-mode');
+        const btn = document.getElementById('themeToggle');
+        if (btn) btn.textContent = '☀️';
+    }
+})();
+
+// Mobile menu toggle
+function toggleMobileMenu() {
+    const links = document.getElementById('navLinks');
+    const ham   = document.getElementById('hamburger');
+    links.classList.toggle('open');
+    ham.classList.toggle('active');
+}
+
+// Navbar scroll effect
+window.addEventListener('scroll', () => {
+    const nav = document.getElementById('navbar');
+    if (window.scrollY > 20) {
+        nav.classList.add('scrolled');
+    } else {
+        nav.classList.remove('scrolled');
+    }
+});
+
+</script>
+
+{% block scripts %}{% endblock %}
+
+</body>
+</html>

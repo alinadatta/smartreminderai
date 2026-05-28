@@ -1,0 +1,150 @@
+{% extends "layout.html" %}
+
+{% block title %}Edit Reminder — SmartReminder AI{% endblock %}
+
+{% block content %}
+
+<div class="container">
+
+    <!-- PAGE HEADER -->
+
+    <div class="page-header">
+        <div>
+            <h1>✏️ Edit Reminder</h1>
+            <p class="subtitle">Update your reminder details</p>
+        </div>
+        <a href="/" class="back-btn">← Back</a>
+    </div>
+
+    <!-- EDIT FORM -->
+
+    <div class="edit-form-box">
+
+        <div class="edit-form-icon">✏️</div>
+        <h2>Editing: <span class="edit-task-preview">{{ reminder[1] }}</span></h2>
+
+        <form action="/edit/{{ reminder[0] }}"
+              method="POST"
+              class="edit-form"
+              id="editForm">
+
+            <!-- TASK -->
+            <div class="form-group">
+                <label for="editTask">📝 Task Description</label>
+                <input type="text"
+                       name="task"
+                       id="editTask"
+                       value="{{ reminder[1] }}"
+                       placeholder="What do you need to do?"
+                       required>
+            </div>
+
+            <!-- DATETIME -->
+            <div class="form-group">
+                <label for="editTime">⏰ Reminder Date & Time</label>
+                <input type="datetime-local"
+                       name="reminder_time"
+                       id="editTime"
+                       value="{{ reminder[2] }}"
+                       required>
+            </div>
+
+            <!-- PRIORITY -->
+            <div class="form-group">
+                <label for="editPriority">🔥 Priority</label>
+                <select name="priority" id="editPriority">
+                    <option value="High"   {{ 'selected' if reminder[3] == 'High'   else '' }}>🔴 High</option>
+                    <option value="Medium" {{ 'selected' if reminder[3] == 'Medium' else '' }}>🟠 Medium</option>
+                    <option value="Low"    {{ 'selected' if reminder[3] == 'Low'    else '' }}>🟢 Low</option>
+                </select>
+            </div>
+
+            <!-- CATEGORY -->
+            <div class="form-group">
+                <label for="editCategory">🏷️ Category</label>
+                <select name="category" id="editCategory">
+                    {% set current_cat = reminder[5] if reminder[5] else 'Personal' %}
+                    <option value="Work"     {{ 'selected' if current_cat == 'Work'     else '' }}>💼 Work</option>
+                    <option value="Personal" {{ 'selected' if current_cat == 'Personal' else '' }}>👤 Personal</option>
+                    <option value="Health"   {{ 'selected' if current_cat == 'Health'   else '' }}>❤️ Health</option>
+                    <option value="Study"    {{ 'selected' if current_cat == 'Study'    else '' }}>📚 Study</option>
+                    <option value="Other"    {{ 'selected' if current_cat == 'Other'    else '' }}>📦 Other</option>
+                </select>
+            </div>
+
+            <!-- SUBMIT -->
+            <div class="edit-actions">
+
+                <button type="submit"
+                        class="save-btn"
+                        id="saveEditBtn">
+                    💾 Save Changes
+                </button>
+
+                <a href="/"
+                   class="cancel-btn"
+                   id="cancelEditBtn">
+                    ✕ Cancel
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+
+    <!-- CURRENT REMINDER INFO -->
+
+    <div class="reminder-info-card">
+
+        <h3>📌 Current Details</h3>
+
+        <div class="info-row">
+            <span class="info-label">ID</span>
+            <span class="info-value">#{{ reminder[0] }}</span>
+        </div>
+
+        <div class="info-row">
+            <span class="info-label">Status</span>
+            <span class="info-value status-tag {{ 'status-done' if reminder[4] == 'Completed' else 'status-pending' }}">
+                {{ reminder[4] }}
+            </span>
+        </div>
+
+        <div class="info-row">
+            <span class="info-label">Priority</span>
+            <span class="info-value priority-tag {{ reminder[3] }}">
+                {{ reminder[3] }}
+            </span>
+        </div>
+
+        <div class="info-row">
+            <span class="info-label">Category</span>
+            <span class="info-value cat-badge cat-{{ reminder[5] if reminder[5] else 'Personal' }}">
+                {{ reminder[5] if reminder[5] else 'Personal' }}
+            </span>
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script>
+
+// Live task preview in header
+const taskInput = document.getElementById('editTask');
+const preview   = document.querySelector('.edit-task-preview');
+
+if (taskInput && preview) {
+    taskInput.addEventListener('input', () => {
+        preview.textContent = taskInput.value || 'Untitled';
+    });
+}
+
+</script>
+
+{% endblock %}

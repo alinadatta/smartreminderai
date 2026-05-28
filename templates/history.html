@@ -1,0 +1,153 @@
+{% extends "layout.html" %}
+
+{% block title %}History — SmartReminder AI{% endblock %}
+
+{% block content %}
+
+<div class="container">
+
+    <!-- PAGE HEADER -->
+
+    <div class="page-header">
+        <div>
+            <h1>🔔 History</h1>
+            <p class="subtitle">All your completed reminders</p>
+        </div>
+        <div class="header-actions">
+            {% if completed %}
+            <a href="/clear-completed"
+               class="action-btn delete-action"
+               id="clearHistoryBtn"
+               onclick="return confirm('Clear all completed reminders? This cannot be undone.')">
+                🧹 Clear All
+            </a>
+            {% endif %}
+            <a href="/" class="back-btn">← Back</a>
+        </div>
+    </div>
+
+    <!-- STATS BAR -->
+
+    {% if completed %}
+    {% set ns = namespace(high=0, medium=0, low=0) %}
+    {% for rem in completed %}
+        {% if rem[3] == 'High'   %}{% set ns.high   = ns.high   + 1 %}{% endif %}
+        {% if rem[3] == 'Medium' %}{% set ns.medium = ns.medium + 1 %}{% endif %}
+        {% if rem[3] == 'Low'    %}{% set ns.low    = ns.low    + 1 %}{% endif %}
+    {% endfor %}
+    <div class="history-stats-bar">
+        <div class="hstat">
+            <span class="hstat-num">{{ completed | length }}</span>
+            <span class="hstat-label">Total Completed</span>
+        </div>
+        <div class="hstat">
+            <span class="hstat-num">{{ ns.high }}</span>
+            <span class="hstat-label">🔴 High Priority Done</span>
+        </div>
+        <div class="hstat">
+            <span class="hstat-num">{{ ns.medium }}</span>
+            <span class="hstat-label">🟠 Medium Done</span>
+        </div>
+        <div class="hstat">
+            <span class="hstat-num">{{ ns.low }}</span>
+            <span class="hstat-label">🟢 Low Done</span>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- TIMELINE -->
+
+    {% if completed %}
+
+    <div class="timeline" id="historyTimeline">
+
+        {% for rem in completed %}
+
+        <div class="timeline-item" id="hist-{{ rem[0] }}">
+
+            <div class="timeline-connector">
+                <div class="timeline-dot timeline-dot-{{ rem[3] }}">✓</div>
+                {% if not loop.last %}
+                <div class="timeline-line"></div>
+                {% endif %}
+            </div>
+
+            <div class="timeline-card">
+
+                <div class="priority-dot {{ rem[3] }}"></div>
+
+                <div class="tl-card-content">
+
+                    <div class="card-top-row">
+                        <h3>{{ rem[1] }}</h3>
+                        <span class="cat-badge cat-{{ rem[5] if rem[5] else 'Personal' }}">
+                            {{ rem[5] if rem[5] else 'Personal' }}
+                        </span>
+                    </div>
+
+                    <p class="time">⏰ {{ rem[2] }}</p>
+
+                    <div class="tags">
+                        <span class="priority-tag {{ rem[3] }}">{{ rem[3] }}</span>
+                        <span class="status-tag status-done">✅ Completed</span>
+                    </div>
+
+                </div>
+
+                <div class="tl-card-actions">
+                    <a href="/delete/{{ rem[0] }}"
+                       class="delete-btn"
+                       id="hist-delete-{{ rem[0] }}"
+                       onclick="return confirm('Remove this from history?')">
+                        🗑 Remove
+                    </a>
+                </div>
+
+            </div>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    {% else %}
+
+    <div class="empty-state">
+
+        <div class="empty-icon">🎉</div>
+        <h3>No completed reminders yet</h3>
+        <p>Finish some tasks and they'll appear here as your history.</p>
+
+        <a href="/" class="action-btn" style="display:inline-block;margin-top:20px;">
+            🏠 Go to Home
+        </a>
+
+    </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script>
+
+// Animate timeline items on scroll
+const items = document.querySelectorAll('.timeline-item');
+
+const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+        if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+        }
+    });
+}, { threshold: 0.1 });
+
+items.forEach(item => observer.observe(item));
+
+</script>
+
+{% endblock %}

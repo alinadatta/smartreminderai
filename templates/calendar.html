@@ -1,0 +1,195 @@
+{% extends "layout.html" %}
+
+{% block title %}Calendar — SmartReminder AI{% endblock %}
+
+{% block content %}
+
+<div class="container">
+
+    <!-- PAGE HEADER -->
+
+    <div class="page-header">
+        <div>
+            <h1>📅 Calendar</h1>
+            <p class="subtitle">See all your reminders at a glance</p>
+        </div>
+        <a href="/" class="back-btn">← Back</a>
+    </div>
+
+    <!-- CALENDAR NAVIGATION -->
+
+    <div class="cal-nav">
+
+        <a href="/calendar/{{ prev_year }}/{{ prev_month }}"
+           class="cal-nav-btn"
+           id="calPrev">
+            ‹ Prev
+        </a>
+
+        <div class="cal-month-title">
+            {{ month_name }} {{ year }}
+        </div>
+
+        <a href="/calendar/{{ next_year }}/{{ next_month }}"
+           class="cal-nav-btn"
+           id="calNext">
+            Next ›
+        </a>
+
+    </div>
+
+    <!-- DAY LABELS -->
+
+    <div class="cal-grid cal-header-row">
+        <div class="cal-day-label">Mon</div>
+        <div class="cal-day-label">Tue</div>
+        <div class="cal-day-label">Wed</div>
+        <div class="cal-day-label">Thu</div>
+        <div class="cal-day-label">Fri</div>
+        <div class="cal-day-label">Sat</div>
+        <div class="cal-day-label">Sun</div>
+    </div>
+
+    <!-- CALENDAR GRID -->
+
+    <div class="cal-grid cal-body" id="calBody">
+
+        {% for week in cal %}
+            {% for day in week %}
+
+            {% if day == 0 %}
+            <div class="cal-cell empty-day"></div>
+
+            {% else %}
+
+            <div class="cal-cell
+                        {{ 'today-cell' if day == today_day else '' }}
+                        {{ 'has-reminders' if day in reminders_by_day else '' }}"
+                 id="day-{{ day }}"
+                 onclick="showDayReminders({{ day }})">
+
+                <span class="day-number">{{ day }}</span>
+
+                {% if day in reminders_by_day %}
+
+                <div class="reminder-dots">
+                    {% for r in reminders_by_day[day][:3] %}
+                    <span class="rdot rdot-{{ r[3] }}"
+                          title="{{ r[1] }}"></span>
+                    {% endfor %}
+                    {% if reminders_by_day[day] | length > 3 %}
+                    <span class="rdot-more">+{{ reminders_by_day[day] | length - 3 }}</span>
+                    {% endif %}
+                </div>
+
+                {% endif %}
+
+            </div>
+
+            {% endif %}
+
+            {% endfor %}
+        {% endfor %}
+
+    </div>
+
+    <!-- PRIORITY LEGEND -->
+
+    <div class="cal-legend">
+        <span><span class="rdot rdot-High"></span> High</span>
+        <span><span class="rdot rdot-Medium"></span> Medium</span>
+        <span><span class="rdot rdot-Low"></span> Low</span>
+        <span class="today-legend-dot">●</span> Today
+    </div>
+
+    <!-- DAY DETAIL PANEL -->
+
+    <div class="day-panel" id="dayPanel">
+
+        <div class="day-panel-header">
+            <span id="dayPanelTitle">Select a day</span>
+            <button onclick="closeDayPanel()" class="close-panel-btn">✕</button>
+        </div>
+
+        <div class="day-panel-body" id="dayPanelBody">
+            <p class="panel-hint">Click on a highlighted day to see reminders</p>
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script>
+
+// Build reminders data from server
+const remindersMap = {
+    {% for day, rems in reminders_by_day.items() %}
+    {{ day }}: [
+        {% for r in rems %}
+        {
+            id:       {{ r[0] }},
+            task:     {{ r[1] | tojson }},
+            time:     {{ r[2] | tojson }},
+            priority: {{ r[3] | tojson }},
+            status:   {{ r[4] | tojson }},
+            category: {{ (r[5] if r[5] else 'Personal') | tojson }}
+        },
+        {% endfor %}
+    ],
+    {% endfor %}
+};
+
+const priorityColors = {
+    High:   '#ef4444',
+    Medium: '#f59e0b',
+    Low:    '#10b981'
+};
+
+function showDayReminders(day) {
+    const panel    = document.getElementById('dayPanel');
+    const title    = document.getElementById('dayPanelTitle');
+    const body     = document.getElementById('dayPanelBody');
+    const rems     = remindersMap[day];
+    const monthName = "{{ month_name }}";
+
+    title.textContent = `${monthName} ${day}, {{ year }}`;
+
+    if (!rems || rems.length === 0) {
+        body.innerHTML = '<p class="panel-hint">No reminders on this day.</p>';
+    } else {
+        body.innerHTML = rems.map(r => `
+            <div class="panel-reminder-item">
+                <div class="panel-priority-bar" style="background:${priorityColors[r.priority]}"></div>
+                <div class="panel-rem-content">
+                    <strong>${r.task}</strong>
+                    <span class="panel-meta">
+                        ⏰ ${r.time.replace('T', ' ').substring(0, 16)}
+                        &nbsp;·&nbsp;
+                        <span style="color:${priorityColors[r.priority]}">${r.priority}</span>
+                        &nbsp;·&nbsp; ${r.status}
+                    </span>
+                </div>
+                <div class="panel-rem-actions">
+                    ${r.status !== 'Completed' ? `<a href="/complete/${r.id}" class="mini-btn mini-complete">✓</a>` : ''}
+                    <a href="/edit/${r.id}" class="mini-btn mini-edit">✏️</a>
+                    <a href="/delete/${r.id}" class="mini-btn mini-delete"
+                       onclick="return confirm('Delete this reminder?')">🗑</a>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    panel.classList.add('open');
+}
+
+function closeDayPanel() {
+    document.getElementById('dayPanel').classList.remove('open');
+}
+
+</script>
+
+{% endblock %}

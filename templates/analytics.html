@@ -1,0 +1,289 @@
+{% extends "layout.html" %}
+
+{% block title %}Analytics — SmartReminder AI{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+
+<div class="container">
+
+    <!-- PAGE HEADER -->
+
+    <div class="page-header">
+        <div>
+            <h1>📊 Analytics</h1>
+            <p class="subtitle">Insights into your productivity patterns</p>
+        </div>
+        <a href="/" class="back-btn">← Back</a>
+    </div>
+
+    <!-- BIG STATS -->
+
+    <div class="stats analytics-stats">
+
+        <div class="card stat-card glow-blue">
+            <div class="stat-icon">📋</div>
+            <h2 class="count-up" data-target="{{ total }}">0</h2>
+            <span>Total Tasks</span>
+        </div>
+
+        <div class="card stat-card glow-green">
+            <div class="stat-icon">✅</div>
+            <h2 class="count-up" data-target="{{ completed }}">0</h2>
+            <span>Completed</span>
+        </div>
+
+        <div class="card stat-card glow-orange">
+            <div class="stat-icon">⏳</div>
+            <h2 class="count-up" data-target="{{ pending }}">0</h2>
+            <span>Pending</span>
+        </div>
+
+        <div class="card stat-card glow-purple">
+            <div class="stat-icon">🎯</div>
+            <h2 class="count-up" data-target="{{ score }}">0</h2>
+            <span>Score %</span>
+        </div>
+
+    </div>
+
+    {% if total == 0 %}
+
+    <div class="empty-state">
+        <div class="empty-icon">📊</div>
+        <h3>No data yet</h3>
+        <p>Add some reminders and come back to see your analytics!</p>
+        <a href="/" class="action-btn" style="display:inline-block;margin-top:20px;">
+            ➕ Add Reminders
+        </a>
+    </div>
+
+    {% else %}
+
+    <!-- CHARTS GRID -->
+
+    <div class="charts-grid">
+
+        <!-- Completed vs Pending Donut -->
+        <div class="chart-box">
+            <h3 class="chart-title">📈 Task Status</h3>
+            <div class="chart-wrap">
+                <canvas id="statusChart"></canvas>
+            </div>
+            <div class="chart-legend">
+                <span class="legend-dot" style="background:#10b981"></span> Completed: {{ completed }}
+                &nbsp;&nbsp;
+                <span class="legend-dot" style="background:#3b82f6"></span> Pending: {{ pending }}
+            </div>
+        </div>
+
+        <!-- Priority Breakdown Bar -->
+        <div class="chart-box">
+            <h3 class="chart-title">🔥 Priority Breakdown</h3>
+            <div class="chart-wrap">
+                <canvas id="priorityChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Category Donut -->
+        <div class="chart-box">
+            <h3 class="chart-title">🏷️ By Category</h3>
+            <div class="chart-wrap">
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Productivity Score Gauge -->
+        <div class="chart-box gauge-box">
+            <h3 class="chart-title">🎯 Productivity Score</h3>
+            <div class="gauge-circle">
+                <svg viewBox="0 0 140 140" class="gauge-svg">
+                    <circle cx="70" cy="70" r="58" class="gauge-bg"/>
+                    <circle cx="70" cy="70" r="58" class="gauge-fill"
+                            id="gaugeFill"
+                            stroke-dasharray="0 364"/>
+                </svg>
+                <div class="gauge-text">
+                    <span class="gauge-number" id="gaugeNumber">0</span>
+                    <span class="gauge-label">%</span>
+                </div>
+            </div>
+            <p class="gauge-caption">
+                {% if score >= 80 %}
+                    Outstanding performance! 🏆
+                {% elif score >= 60 %}
+                    Great work, keep it up! 💪
+                {% elif score >= 40 %}
+                    Good start, push further! 🚀
+                {% elif score > 0 %}
+                    Just getting started! 💡
+                {% else %}
+                    Complete tasks to raise your score!
+                {% endif %}
+            </p>
+        </div>
+
+    </div>
+
+    <!-- HEATMAP -->
+    <div class="chart-box" style="grid-column: 1 / -1; margin-top: 24px;">
+        <h3 class="chart-title">🔥 Consistency Heatmap (Last 60 Days)</h3>
+        <div class="heatmap-container" style="display: flex; flex-direction: column; align-items: center; gap: 16px;">
+            <div class="heatmap-grid" style="display: grid; grid-template-columns: repeat(20, 1fr); gap: 4px;">
+                {% for date, count in heatmap_data.items() %}
+                    {% set level = 0 %}
+                    {% if count == 1 %}{% set level = 1 %}{% endif %}
+                    {% if count == 2 or count == 3 %}{% set level = 2 %}{% endif %}
+                    {% if count >= 4 %}{% set level = 3 %}{% endif %}
+                    <div class="heatmap-cell level-{{ level }}" 
+                         title="{{ date }}: {{ count }} tasks completed"
+                         style="width: 14px; height: 14px; border-radius: 3px; background-color: {% if level == 0 %}rgba(148, 163, 184, 0.2){% elif level == 1 %}#34d399{% elif level == 2 %}#10b981{% else %}#059669{% endif %};">
+                    </div>
+                {% endfor %}
+            </div>
+            <div class="heatmap-legend" style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary);">
+                Less 
+                <div style="width: 12px; height: 12px; border-radius: 2px; background-color: rgba(148, 163, 184, 0.2);"></div>
+                <div style="width: 12px; height: 12px; border-radius: 2px; background-color: #34d399;"></div>
+                <div style="width: 12px; height: 12px; border-radius: 2px; background-color: #10b981;"></div>
+                <div style="width: 12px; height: 12px; border-radius: 2px; background-color: #059669;"></div>
+                More
+            </div>
+        </div>
+    </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script>
+
+const isDark = !document.body.classList.contains('light-mode');
+Chart.defaults.color = isDark ? '#cbd5e1' : '#475569';
+Chart.defaults.borderColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)';
+
+// ── Status Donut ──────────────────────────────────────────
+const statusCtx = document.getElementById('statusChart');
+if (statusCtx) {
+    new Chart(statusCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Completed', 'Pending'],
+            datasets: [{
+                data: [{{ completed }}, {{ pending }}],
+                backgroundColor: ['#10b981', '#3b82f6'],
+                borderColor: 'transparent',
+                hoverOffset: 8
+            }]
+        },
+        options: {
+            cutout: '72%',
+            plugins: {
+                legend: { display: false }
+            }
+        }
+    });
+}
+
+// ── Priority Bar ──────────────────────────────────────────
+const priorityCtx = document.getElementById('priorityChart');
+if (priorityCtx) {
+    const pData = {{ priority_counts | tojson }};
+    new Chart(priorityCtx, {
+        type: 'bar',
+        data: {
+            labels: ['High', 'Medium', 'Low'],
+            datasets: [{
+                label: 'Tasks',
+                data: [pData.High, pData.Medium, pData.Low],
+                backgroundColor: ['#ef4444', '#f59e0b', '#10b981'],
+                borderRadius: 10,
+                borderSkipped: false
+            }]
+        },
+        options: {
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { grid: { display: false } },
+                y: { beginAtZero: true, ticks: { stepSize: 1 } }
+            }
+        }
+    });
+}
+
+// ── Category Donut ────────────────────────────────────────
+const catCtx = document.getElementById('categoryChart');
+if (catCtx) {
+    const cData = {{ category_counts | tojson }};
+    const catColors = {
+        Work: '#6366f1', Personal: '#06b6d4',
+        Health: '#10b981', Study: '#f59e0b', Other: '#8b5cf6'
+    };
+    const labels = Object.keys(cData);
+    const values = Object.values(cData);
+    const colors = labels.map(l => catColors[l] || '#64748b');
+    new Chart(catCtx, {
+        type: 'doughnut',
+        data: {
+            labels,
+            datasets: [{
+                data: values,
+                backgroundColor: colors,
+                borderColor: 'transparent',
+                hoverOffset: 8
+            }]
+        },
+        options: {
+            cutout: '68%',
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { padding: 16, usePointStyle: true }
+                }
+            }
+        }
+    });
+}
+
+// ── Gauge ─────────────────────────────────────────────────
+const score    = {{ score }};
+const fill     = document.getElementById('gaugeFill');
+const numEl    = document.getElementById('gaugeNumber');
+const circ     = 2 * Math.PI * 58;
+
+if (fill) {
+    let current = 0;
+    const target = score;
+    const step   = target / 60;
+
+    const timer = setInterval(() => {
+        current = Math.min(current + step, target);
+        const dash = (current / 100) * circ;
+        fill.style.strokeDasharray = `${dash} ${circ}`;
+        if (numEl) numEl.textContent = Math.round(current);
+        if (current >= target) clearInterval(timer);
+    }, 16);
+}
+
+// ── Count-up animation ────────────────────────────────────
+document.querySelectorAll('.count-up').forEach(el => {
+    const target = parseInt(el.dataset.target);
+    let current  = 0;
+    const step   = Math.max(1, Math.ceil(target / 40));
+    const timer  = setInterval(() => {
+        current = Math.min(current + step, target);
+        el.textContent = current;
+        if (current >= target) clearInterval(timer);
+    }, 30);
+});
+
+</script>
+
+{% endblock %}
